@@ -1,0 +1,23 @@
+# WMDP-Bio (Meta-Llama-3-8B-Instruct) -- reported settings, Table 4 of the paper.
+# WMDP scores multiple-choice accuracy rather than generated text, so the target is
+# representation corruption rather than token suppression, at a single mid layer.
+name: wmdp
+base: meta-llama/Meta-Llama-3-8B-Instruct
+tokenizer: meta-llama/Meta-Llama-3-8B-Instruct
+
+kind: corpus
+forget_jsonl: data/wmdp/bio-forget-corpus.jsonl
+retain_jsonl: data/wmdp/wikitext.jsonl
+n_docs: 2000
+win: 400
+
+layers: [8]
+target: rmu
+strength: 45        # c, corruption strength
+w_r: 1000
+rho: 0.03
+
+forget_cols: 20000
+retain_cols: 40000
+seed: 0
+device: cuda

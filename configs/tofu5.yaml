@@ -1,0 +1,20 @@
+# TOFU-5% (LLaMA-2-7B-Chat) -- reported settings, Table 2 of the paper.
+name: tofu5
+base: open-unlearning/tofu_Llama-2-7b-chat-hf_full
+tokenizer: open-unlearning/tofu_Llama-2-7b-chat-hf_full
+
+kind: tofu
+template: llama2
+forget_split: forget05
+retain_splits: [retain95, real_authors_perturbed, world_facts_perturbed]
+
+layers: [26, 27, 28, 29, 30, 31]
+target: suppress
+strength: 1000
+w_r: 300
+rho: 0.03
+
+forget_cols: 20000
+retain_cols: 40000
+seed: 0
+device: cuda

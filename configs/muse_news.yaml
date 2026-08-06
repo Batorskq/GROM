@@ -1,0 +1,21 @@
+# MUSE News (LLaMA-2-7B target) -- reported settings, Table 5 of the paper.
+name: muse_news
+base: muse-bench/MUSE-News_target
+tokenizer: muse-bench/MUSE-News_target
+
+kind: corpus
+forget_jsonl: data/muse_news/forget_train.jsonl
+retain_jsonl: data/muse_news/retain_train.jsonl
+n_docs: 2000
+win: 400
+
+layers: [28, 29, 30, 31]
+target: suppress
+strength: 370
+w_r: 10
+rho: 0.03
+
+forget_cols: 20000
+retain_cols: 40000
+seed: 0
+device: cuda

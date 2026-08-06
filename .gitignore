@@ -1,0 +1,20 @@
+# unlearned checkpoints and downloaded corpora
+checkpoints/
+data/
+*.jsonl
+
+# audit dumps and figures
+influence*.json
+influence*.pdf
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# editors / os
+.vscode/
+.idea/
+.DS_Store

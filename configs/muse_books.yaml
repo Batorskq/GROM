@@ -1,0 +1,23 @@
+# MUSE Books (ICLM-7B target) -- reported settings, Table 5 of the paper.
+# The retain corpus is a fan wiki about the same fictional universe as the forget
+# corpus, so the retain anchor w_r is much stronger here than on News.
+name: muse_books
+base: muse-bench/MUSE-Books_target
+tokenizer: muse-bench/MUSE-Books_target
+
+kind: corpus
+forget_jsonl: data/muse_books/forget_train.jsonl
+retain_jsonl: data/muse_books/retain_train.jsonl
+n_docs: 2000
+win: 400
+
+layers: [28, 29, 30, 31]
+target: suppress
+strength: 350
+w_r: 80
+rho: 0.03
+
+forget_cols: 20000
+retain_cols: 40000
+seed: 0
+device: cuda
