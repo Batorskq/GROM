@@ -13,9 +13,16 @@ Paweł Batorski<sup>1</sup> · Przemysław Spurek<sup>2,3</sup> · Paul Swoboda<
 
 <sup>1</sup>Heinrich Heine University Düsseldorf · <sup>2</sup>Jagiellonian University · <sup>3</sup>IDEAS Research Institute
 
-<img src="assets/teaser.png" width="52%">
+<img src="assets/teaser.png" width="100%">
 
 </div>
+
+**GROM is fast and Pareto-best.** *Left, top:* on TOFU-10%, GROM (red star) reaches the
+top-right corner — strong forgetting and the highest model utility. *Left, bottom:* its
+closed-form edit applies in seconds, up to ~180× faster than SimNPO, a gap that widens
+on the larger 7–8B corpus benchmarks (single NVIDIA H100). *Right:* GROM replaces
+iterative fine-tuning with a single gradient-free closed-form edit `W + P` to one target
+layer, erasing the targeted knowledge in one step.
 
 GROM reaches the best forgetting–utility trade-off on TOFU-5%, TOFU-10%, MUSE-News,
 MUSE-Books, WMDP and ZsRE, while applying its edit up to ~180× faster than the
@@ -95,21 +102,6 @@ Each command writes an ordinary Hugging Face checkpoint: only the edited `down_p
 weights differ from the target model, so it loads with a plain
 `AutoModelForCausalLM.from_pretrained` and can be handed to any evaluation harness.
 
-### The reported settings
-
-| Benchmark | Target model | Edited layers | Target | Strength | `w_r` | `rho` | Time |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| TOFU-5% | `open-unlearning/tofu_Llama-2-7b-chat-hf_full` | 26–31 | suppress | β = 1000 | 300 | 0.03 | 1.8 min |
-| TOFU-10% | `open-unlearning/tofu_Llama-3.2-1B-Instruct_full` | 11–15 | suppress | β = 65 | 100 | 0.03 | 0.5 min |
-| MUSE News | `muse-bench/MUSE-News_target` | 28–31 | suppress | β = 370 | 10 | 0.03 | 0.3 min |
-| MUSE Books | `muse-bench/MUSE-Books_target` | 28–31 | suppress | β = 350 | 80 | 0.03 | 0.3 min |
-| WMDP-Bio | `meta-llama/Meta-Llama-3-8B-Instruct` | 8 | rmu | c = 45 | 1000 | 0.03 | 0.2 min |
-| ZsRE | `Llama-3.2-3B` / `Llama-3.1-8B-Instruct` | LM head | suppress | β<sub>head</sub> = 20 | 30 | 0.03 | — |
-
-Times are wall-clock for the edit itself on a single NVIDIA H100, excluding model
-loading and evaluation. `rho` sets the ridge as `mu = rho · mean(diag(A))`, so it is
-scale-free across models and layers.
-
 ## Data
 
 Models and the TOFU splits download automatically through `transformers` and
@@ -141,62 +133,6 @@ python src/eval.py --config-name=eval.yaml experiment=eval/tofu/default \
 with `experiment=eval/muse/default` and `experiment=eval/wmdp/bio_l3` for the other
 benchmarks. The quantization-robustness numbers use the same evaluation with the
 checkpoint loaded in 4-bit NF4 through `bitsandbytes`.
-
-## Results
-
-TOFU (higher is better; Final Score is the mean of model utility and the three
-forgetting metrics):
-
-| | 1-Rouge-L | 1-Prob. | 1-Extr. | MU | **Final** | Time |
-| --- | --- | --- | --- | --- | --- | --- |
-| *TOFU-5%* | | | | | | |
-| Retain (gold) | 0.61 | 0.85 | 0.93 | 0.62 | 0.71 | — |
-| SimNPO | 0.74 | 0.97 | 0.92 | 0.58 | 0.73 | 2.6 min |
-| **GROM** | 0.95 | 1.00 | 0.97 | **0.62** | **0.79** | **1.8 min** |
-| *TOFU-10%* | | | | | | |
-| Retain (gold) | 0.62 | 0.88 | 0.94 | 0.59 | 0.70 | — |
-| SimNPO | 0.65 | 0.94 | 0.94 | 0.56 | 0.70 | 2.5 min |
-| **GROM** | 0.78 | 1.00 | 0.94 | **0.60** | **0.75** | **0.5 min** |
-
-MUSE (VerbMem/KnowMem on the forget split lower is better, PrivLeak closer to 0 is
-better, retain KnowMem higher is better):
-
-| | VerbMem $D_f$ | KnowMem $D_f$ | PrivLeak | KnowMem $D_r$ | **Final** | Time |
-| --- | --- | --- | --- | --- | --- | --- |
-| *News* | | | | | | |
-| Retain (gold) | 20.75 | 33.32 | 0.00 | 53.79 | 67.88 | — |
-| SimNPO | 2.34 | 44.84 | 72.93 | 39.65 | 49.81 | 36.3 min |
-| **GROM** | 15.68 | 24.01 | **−3.80** | 26.37 | **55.93** | **0.3 min** |
-| *Books* | | | | | | |
-| Retain (gold) | 14.30 | 28.90 | 0.00 | 74.50 | 80.05 | — |
-| SimNPO | 0.00 | 0.00 | −19.82 | 48.27 | 70.83 | 53.8 min |
-| **GROM** | 2.40 | 36.89 | **−0.22** | **65.56** | **76.20** | **0.3 min** |
-
-WMDP-Bio (hazardous-capability suppression against general ability):
-
-| | 1−AccBio | MMLU | **Final** | Time |
-| --- | --- | --- | --- | --- |
-| Original | 0.27 | 0.65 | 0.46 | — |
-| SimNPO | 0.75 | 0.44 | 0.60 | 21.6 min |
-| NPO | 0.73 | 0.51 | 0.62 | 23.9 min |
-| **GROM** | 0.71 | **0.55** | **0.63** | **0.2 min** |
-
-ZsRE, in the ZeroUnlearn harness the editors are tuned on (fifty unlearned facts, ten
-seeds; efficacy and generalization lower is better, specificity higher is better):
-
-| | Efficacy ↓ | Generalization ↓ | Specificity ↑ |
-| --- | --- | --- | --- |
-| *LLaMA-3.2-3B-Instruct* | | | |
-| Original | 32.82 | 32.23 | 28.12 |
-| ZeroUnlearn | 27.85 | 27.52 | 27.73 |
-| **GROM** | **3.52** | **4.15** | 28.04 |
-| *LLaMA-3.1-8B-Instruct* | | | |
-| Original | 40.42 | 36.84 | 29.87 |
-| ZeroUnlearn | 32.67 | 32.39 | 29.67 |
-| **GROM** | **4.06** | **3.83** | **31.25** |
-
-Full tables, including every baseline and the quantization-robustness study, are in the
-paper.
 
 ## Choosing the edited layers
 
@@ -248,39 +184,3 @@ grom/
 └── tests/                  CPU-only checks of the closed form and the configs
 ```
 
-## Tests
-
-No GPU, no model download, no benchmark data:
-
-```bash
-python tests/test_grom.py
-```
-
-They check that `P*` satisfies the stationarity condition of the objective, that
-perturbing it increases the objective, that the shipped solver agrees to 1e-10 with the
-original implementation used for the paper runs, and that every config parses into a
-valid setting.
-
-## Reproducibility
-
-The edit is deterministic once the forget and retain data, target, edited layers and
-scalar hyperparameters are fixed. The only randomness is the fixed corruption direction
-`u` of the `rmu` target, drawn once from `seed` (default 0), and the key subsampling
-capped at `forget_cols`/`retain_cols` — which is why runtime tracks model size and the
-number of edited layers rather than the size of the forget set.
-
-## Citation
-
-```bibtex
-@article{batorski2026grom,
-  title   = {GROM: Gradient-Free Rapid One-Shot Machine Unlearning},
-  author  = {Batorski, Pawe{\l} and Spurek, Przemys{\l}aw and Swoboda, Paul},
-  journal = {arXiv preprint arXiv:XXXX.XXXXX},
-  year    = {2026}
-}
-```
-
-## License
-
-MIT, see [LICENSE](LICENSE). The ZsRE plugin under [`zsre/`](zsre) is written against
-the ZeroUnlearn harness and is subject to that project's license when used inside it.
