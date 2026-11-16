@@ -28,7 +28,11 @@ GROM reaches the best forgetting–utility trade-off on TOFU-5%, TOFU-10%, MUSE-
 MUSE-Books, WMDP and ZsRE, while applying its edit up to ~180× faster than the
 strongest gradient-based baseline. Because the update removes the targeted content
 from the weights instead of masking it, it also survives the low-bit quantization
-attack that restores much of what a fine-tuned model had appeared to forget.
+attack that restores much of what a fine-tuned model had appeared to forget, as well
+as magnitude pruning and weight noise ([robustness attacks](#robustness-attacks)).
+And because the closed form depends on the forget data only through running sums,
+deletion requests can be processed one at a time
+([sequential unlearning](#sequential-unlearning)).
 
 ## How it works
 
@@ -132,7 +136,8 @@ python src/eval.py --config-name=eval.yaml experiment=eval/tofu/default \
 
 with `experiment=eval/muse/default` and `experiment=eval/wmdp/bio_l3` for the other
 benchmarks. The quantization-robustness numbers use the same evaluation with the
-checkpoint loaded in 4-bit NF4 through `bitsandbytes`.
+checkpoint loaded in 4-bit NF4 through `bitsandbytes`; the full set of attacks is in
+[`relearning_attacks/`](relearning_attacks).
 
 ## Choosing the edited layers
 
@@ -164,6 +169,45 @@ python scripts/plot_influence.py --inp influence_tofu10.json --out influence_tof
 The script also re-solves the most influential example from scratch as a check that the
 downdate is exact.
 
+## Robustness attacks
+
+Knowledge that unlearning only hides comes back when the weights are disturbed.
+[`relearning_attacks/`](relearning_attacks) scores an unlearned checkpoint under
+round-to-nearest quantization (8 down to 3 bits), `bitsandbytes` int8 / NF4 / FP4,
+magnitude pruning, Gaussian weight noise, and a LoRA relearning attack on the forget
+corpus:
+
+```bash
+python relearning_attacks/perturbation_eval.py checkpoints/muse_news --benchmark muse_news
+python relearning_attacks/relearn.py checkpoints/muse_news --benchmark muse_news \
+    --forget_jsonl data/muse_news/forget_train.jsonl
+```
+
+On MUSE, GROM's forgetting survives quantization down to 3 bits, pruning and weight
+noise, as a retrained model's does. A fine-tuning baseline (SimNPO) instead returns to
+the memorization of the model before unlearning, from 5-bit quantization or 10–20 %
+sparsity onwards. Under LoRA relearning GROM recovers part of the content, but far
+less than SimNPO. Results and settings are in
+[`relearning_attacks/README.md`](relearning_attacks/README.md).
+
+## Sequential unlearning
+
+Deletion requests arrive one at a time. GROM absorbs each request into statistics of
+constant size, discards its raw text, and re-solves the exact edit for all requests
+so far in seconds. The model after request *k* equals the GROM edit of requests
+1..*k* (with keys taken from the original model), in any order, so utility does not
+drift over a long stream:
+
+```bash
+python sequential_unlearning/run_stream.py configs/tofu10.yaml --requests 20 \
+    --norm_budget 32.06 --out checkpoints/tofu10_stream
+```
+
+Over 20 one-author requests on TOFU-10%, GROM's model utility stays at the level of a
+retrained model (0.59–0.60), and its Final score goes from 0.76 to 0.72. Chained NPO
+falls from 0.69 to 0.51 over the same stream. See
+[`sequential_unlearning/README.md`](sequential_unlearning/README.md).
+
 ## Repository layout
 
 ```
@@ -175,12 +219,21 @@ grom/
 │   ├── targets.py          suppression and corruption targets, specificity weight
 │   ├── keys.py             forward-pass key collection
 │   ├── data.py             TOFU pairs, chat templates, corpus windows
-│   └── edit.py             per-layer edit loop
+│   ├── edit.py             per-layer edit loop
+│   └── evaluation.py       in-process OpenUnlearning evaluation (attacks, streams)
 ├── scripts/
 │   ├── layer_attribution.py    logit-lens layer selection
 │   ├── deletion_influence.py   exact per-example influence (Theorem 2)
 │   └── plot_influence.py       the influence figure of the paper
+├── relearning_attacks/
+│   ├── perturbations.py        RTN quantization, magnitude pruning, weight noise
+│   ├── perturbation_eval.py    a checkpoint scored under a sweep of attacks
+│   └── relearn.py              LoRA relearning attack on the forget corpus
+├── sequential_unlearning/
+│   ├── streaming.py            sufficient statistics and the exact streaming solve
+│   └── run_stream.py           deletion requests processed one at a time
 ├── zsre/                   drop-in plugin for the ZeroUnlearn harness
-└── tests/                  CPU-only checks of the closed form and the configs
+└── tests/                  CPU-only checks of the closed form, the streaming solve,
+                            the attacks and the configs
 ```
 

@@ -55,35 +55,51 @@ def tokenize_pairs(tok, pairs, want_gold: bool, template: str = "llama3"):
     return ids_list, lp_list, (gold_list if want_gold else None)
 
 
-def corpus_windows(tok, path: str, n_docs: int, win: int, max_cols: int):
-    """Tokenize the first `n_docs` JSONL documents into `win`-token windows.
+def read_documents(path: str, n_docs: int) -> List[str]:
+    """The first `n_docs` documents of a JSONL corpus.
 
-    Returns (ids_list, lp_list, gold_list) with lp=1 throughout, so every position of
-    every window becomes a key. Documents are one JSON object per line with a "text"
-    field (a bare JSON string is also accepted).
+    One JSON object per line with a "text" field (a bare JSON string is also accepted).
     """
-    ids_list, gold_list = [], []
-    need = max_cols
+    texts = []
     with open(path) as f:
         for li, line in enumerate(f):
-            if li >= n_docs or need <= 0:
+            if li >= n_docs:
                 break
             obj = json.loads(line)
             if isinstance(obj, dict):
-                txt = obj.get("text") or obj.get("response") or ""
+                texts.append(obj.get("text") or obj.get("response") or "")
             else:
-                txt = obj
-            ids = tok(txt, add_special_tokens=True, truncation=True, max_length=4096).input_ids
-            for start in range(0, len(ids) - 1, win):
-                w = ids[start:start + win + 1]
-                if len(w) < 8:
-                    continue
-                ids_list.append(w)
-                gold_list.append(w[1:])
-                need -= (len(w) - 1)
-                if need <= 0:
-                    break
+                texts.append(obj)
+    return texts
+
+
+def text_windows(tok, texts: List[str], win: int, max_cols: int):
+    """Slice documents into `win`-token windows until `max_cols` positions are covered.
+
+    Returns (ids_list, lp_list, gold_list) with lp=1 throughout, so every position of
+    every window becomes a key.
+    """
+    ids_list, gold_list = [], []
+    need = max_cols
+    for txt in texts:
+        if need <= 0:
+            break
+        ids = tok(txt, add_special_tokens=True, truncation=True, max_length=4096).input_ids
+        for start in range(0, len(ids) - 1, win):
+            w = ids[start:start + win + 1]
+            if len(w) < 8:
+                continue
+            ids_list.append(w)
+            gold_list.append(w[1:])
+            need -= (len(w) - 1)
+            if need <= 0:
+                break
     return ids_list, [1] * len(ids_list), gold_list
+
+
+def corpus_windows(tok, path: str, n_docs: int, win: int, max_cols: int):
+    """Tokenize the first `n_docs` JSONL documents of `path` into `win`-token windows."""
+    return text_windows(tok, read_documents(path, n_docs), win, max_cols)
 
 
 def token_counts(tok, texts, vocab_size: int) -> torch.Tensor:
