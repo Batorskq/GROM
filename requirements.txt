@@ -16,5 +16,8 @@ matplotlib==3.11.0
 # Only needed to evaluate an edited checkpoint under low-bit quantization
 bitsandbytes==0.49.2
 
-# Only needed for scripts/tofu_eval.py (TOFU ROUGE) and scripts/tofu_layer_beta.py
+# Only needed for the LoRA relearning attack (relearning_attacks/relearn.py)
+peft==0.18.1
+
+# Only needed for scripts/tofu_eval.py (TOFU ROUGE) and experiments/igrom/tofu_layer_beta.py
 rouge-score==0.1.2
