@@ -1,3 +1,11 @@
+> **This fork** adds I-GROM, an interval (weight-robust) extension of GROM: exact certificates
+> that a GROM edit survives weight perturbations such as int8/int4 quantization, plus the
+> experiments run with it (toy make_moons, LLaMA-3.2-1B on TOFU-10%: head-only edits, a margin
+> target, per-layer beta). See [`experiments/igrom/README.md`](experiments/igrom/README.md) and
+> [`notebooks/wyniki_tofu.ipynb`](notebooks/wyniki_tofu.ipynb). Changes to the original
+> package are limited to compatibility fixes (transformers 5, Apple MPS); the original README
+> follows unchanged.
+
 <div align="center">
 
 # GROM: Gradient-Free Rapid One-Shot Machine Unlearning

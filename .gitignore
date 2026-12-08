@@ -18,3 +18,8 @@ __pycache__/
 .vscode/
 .idea/
 .DS_Store
+
+# I-GROM experiment caches (rebuilt by the scripts) and run logs (contain local paths)
+results/tofu_head_cache.pt
+results/tofu_layer_beta/unit_updates.pt
+results/**/*.log

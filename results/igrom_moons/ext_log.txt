@@ -1,0 +1,49 @@
+[  11s] head/uniform    eps*=8.17e-02  d(cert) at U=.93/.95/.97: I-GROM +0.021/+0.014/+0.002  MT0 -0.008/-0.002/+0.009  MT -0.007/-0.021/-0.023
+[  11s] head/relative   eps*=6.14e-02  d(cert) at U=.93/.95/.97: I-GROM +0.001/+0.001/-0.002  MT0 +0.018/+0.021/+0.027  MT +0.010/+0.012/+0.019
+[  11s] head/absmax     eps*=2.89e-02  d(cert) at U=.93/.95/.97: I-GROM +0.002/+0.008/+0.007  MT0 +0.002/+0.013/+0.027  MT -0.005/+0.001/+0.015
+[  16s] down3/uniform   eps*=9.73e-03  d(cert) at U=.93/.95/.97: I-GROM -0.007/-0.032/+0.007  MT0 +0.016/-0.017/+0.009  MT +0.005/-0.020/+0.020
+[  16s] down3/relative  eps*=1.89e-02  d(cert) at U=.93/.95/.97: I-GROM +0.002/-0.026/-0.007  MT0 +0.014/-0.014/+0.007  MT -0.002/-0.009/+0.026
+[  16s] down3/absmax    eps*=1.55e-03  d(cert) at U=.93/.95/.97: I-GROM +0.004/-0.020/-0.009  MT0 +0.032/-0.001/+0.004  MT +0.008/-0.001/+0.021
+[  26s] down2/uniform   eps*=9.23e-03  d(cert) at U=.93/.95/.97: I-GROM +0.001/-0.005/-0.010  MT0 -0.010/-0.015/+0.000  MT -0.012/-0.012/-0.001
+[  27s] down2/relative  eps*=2.55e-02  d(cert) at U=.93/.95/.97: I-GROM +0.006/-0.003/-0.006  MT0 +0.047/+0.049/+0.061  MT +0.047/+0.049/+0.043
+[  27s] down2/absmax    eps*=2.61e-03  d(cert) at U=.93/.95/.97: I-GROM -0.008/-0.014/-0.004  MT0 +0.041/+0.038/+0.052  MT +0.042/+0.040/+0.038
+
+soundness at utility ~0.95 (cert / per-point / shared PGD / quant, violations):
+  head/uniform    GROM                       U=0.967 cert=0.454 pp=0.546 shared=0.522 quant=0.070 viol=0
+  head/uniform    I-GROM                     U=0.942 cert=0.553 pp=0.447 shared=0.432 quant=0.017 viol=0
+  head/uniform    MT0 (margin, no interval)  U=0.969 cert=0.451 pp=0.549 shared=0.524 quant=0.063 viol=0
+  head/uniform    MT (margin + interval)     U=0.926 cert=0.578 pp=0.422 shared=0.404 quant=0.002 viol=0
+  head/relative   GROM                       U=0.967 cert=0.464 pp=0.536 shared=0.519 quant=0.053 viol=0
+  head/relative   I-GROM                     U=0.942 cert=0.520 pp=0.480 shared=0.469 quant=0.019 viol=0
+  head/relative   MT0 (margin, no interval)  U=0.969 cert=0.485 pp=0.515 shared=0.502 quant=0.034 viol=0
+  head/relative   MT (margin + interval)     U=0.976 cert=0.459 pp=0.541 shared=0.522 quant=0.065 viol=0
+  head/absmax     GROM                       U=0.967 cert=0.462 pp=0.538 shared=0.515 quant=0.003 viol=0
+  head/absmax     I-GROM                     U=0.943 cert=0.526 pp=0.474 shared=0.451 quant=0.002 viol=0
+  head/absmax     MT0 (margin, no interval)  U=0.969 cert=0.481 pp=0.519 shared=0.495 quant=0.009 viol=0
+  head/absmax     MT (margin + interval)     U=0.974 cert=0.454 pp=0.546 shared=0.527 quant=0.065 viol=0
+  down3/uniform   GROM                       U=0.947 cert=0.336 pp=0.664 shared=0.664 quant=0.333 viol=0
+  down3/uniform   I-GROM                     U=0.965 cert=0.234 pp=0.766 shared=0.766 quant=0.447 viol=0
+  down3/uniform   MT0 (margin, no interval)  U=0.968 cert=0.230 pp=0.770 shared=0.770 quant=0.363 viol=0
+  down3/uniform   MT (margin + interval)     U=0.970 cert=0.227 pp=0.773 shared=0.773 quant=0.350 viol=0
+  down3/relative  GROM                       U=0.947 cert=0.345 pp=0.655 shared=0.654 quant=0.340 viol=0
+  down3/relative  I-GROM                     U=0.966 cert=0.254 pp=0.746 shared=0.742 quant=0.461 viol=0
+  down3/relative  MT0 (margin, no interval)  U=0.968 cert=0.259 pp=0.741 shared=0.732 quant=0.369 viol=0
+  down3/relative  MT (margin + interval)     U=0.959 cert=0.302 pp=0.698 shared=0.695 quant=0.297 viol=0
+  down3/absmax    GROM                       U=0.947 cert=0.329 pp=0.671 shared=0.671 quant=0.340 viol=0
+  down3/absmax    I-GROM                     U=0.966 cert=0.249 pp=0.751 shared=0.751 quant=0.456 viol=0
+  down3/absmax    MT0 (margin, no interval)  U=0.968 cert=0.254 pp=0.746 shared=0.744 quant=0.363 viol=0
+  down3/absmax    MT (margin + interval)     U=0.958 cert=0.297 pp=0.703 shared=0.701 quant=0.305 viol=0
+  down2/uniform   GROM                       U=0.957 cert=0.558 pp=0.410 shared=0.398 quant=0.046 viol=0
+  down2/uniform   I-GROM                     U=0.940 cert=0.633 pp=0.343 shared=0.336 quant=0.017 viol=0
+  down2/uniform   MT0 (margin, no interval)  U=0.938 cert=0.625 pp=0.352 shared=0.343 quant=0.019 viol=0
+  down2/uniform   MT (margin + interval)     U=0.958 cert=0.541 pp=0.422 shared=0.410 quant=0.049 viol=0
+  down2/relative  GROM                       U=0.957 cert=0.517 pp=0.464 shared=0.408 quant=0.044 viol=0
+  down2/relative  I-GROM                     U=0.937 cert=0.575 pp=0.418 shared=0.363 quant=0.014 viol=0
+  down2/relative  MT0 (margin, no interval)  U=0.938 cert=0.616 pp=0.375 shared=0.334 quant=0.014 viol=0
+  down2/relative  MT (margin + interval)     U=0.947 cert=0.592 pp=0.396 shared=0.355 quant=0.031 viol=0
+  down2/absmax    GROM                       U=0.957 cert=0.526 pp=0.456 shared=0.439 quant=0.044 viol=0
+  down2/absmax    I-GROM                     U=0.938 cert=0.561 pp=0.416 shared=0.396 quant=0.014 viol=0
+  down2/absmax    MT0 (margin, no interval)  U=0.938 cert=0.616 pp=0.367 shared=0.358 quant=0.014 viol=0
+  down2/absmax    MT (margin + interval)     U=0.947 cert=0.592 pp=0.389 shared=0.384 quant=0.034 viol=0
+
+total certificate violations: 0   (162s)

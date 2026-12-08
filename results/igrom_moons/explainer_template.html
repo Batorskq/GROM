@@ -1,0 +1,406 @@
+<title>I-GROM na księżycach</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column; each finding = short text + its chart, two-up on wide screens. */
+:root {
+  --bg: #fafaf8; --panel: #f1f1ee; --fg: #17181c; --muted: #5d5f66; --faint: #8c8e95;
+  --grid: #e3e3df; --dot: #c9cac6; --line: #17181c;
+  --grom: #2a78d6; --igrom: #eb6834; --big: #1baf7a;
+  --pos: #2a78d6; --neg: #eb6834;
+  --f-display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161719; --panel: #1f2023; --fg: #ecebe7; --muted: #b3b2ab; --faint: #85868a;
+  --grid: #2e2f33; --dot: #45464b; --line: #ecebe7;
+  --grom: #3987e5; --igrom: #d95926; --big: #199e70; --pos: #3987e5; --neg: #d95926;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #161719; --panel: #1f2023; --fg: #ecebe7; --muted: #b3b2ab; --faint: #85868a;
+  --grid: #2e2f33; --dot: #45464b; --line: #ecebe7;
+  --grom: #3987e5; --igrom: #d95926; --big: #199e70; --pos: #3987e5; --neg: #d95926;
+  color-scheme: dark; }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.1; }
+h2 { font-size: 24px; line-height: 1.2; }
+h3 { font-size: 15px; font-family: var(--f-body); font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lead { font-size: 17px; color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 18px; }
+.text { display: flex; flex-direction: column; gap: 10px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.two > * { min-width: 0; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+figcaption { font-size: 13px; color: var(--muted); }
+svg { width: 100%; height: auto; display: block; overflow: visible; }
+svg text { fill: var(--muted); font-family: var(--f-mono); font-size: 10.5px; }
+.axis { stroke: var(--faint); stroke-width: 1; }
+.gridl { stroke: var(--grid); stroke-width: 1; }
+code, .mono { font-family: var(--f-mono); font-size: 0.92em; }
+.controls { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; padding: 14px 16px; background: var(--panel); border-radius: 8px; }
+.seg { display: inline-flex; border: 1px solid var(--grid); border-radius: 6px; overflow: hidden; }
+.seg button { font: 500 13px var(--f-body); color: var(--fg); background: transparent; border: 0; padding: 7px 12px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; }
+.seg button + button { border-left: 1px solid var(--grid); }
+.seg button[aria-pressed="true"] { background: var(--bg); box-shadow: inset 0 -2px 0 var(--sw); }
+.seg button:focus-visible, input:focus-visible { outline: 2px solid var(--grom); outline-offset: 2px; }
+.sw { width: 10px; height: 10px; border-radius: 50%; background: var(--sw); }
+.slider { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; }
+.slider input { flex: 1; accent-color: var(--fg); }
+.slider label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.stat { display: flex; flex-direction: column; }
+.stat b { font: 600 22px var(--f-display); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+.callout { border-left: 3px solid var(--fg); padding: 4px 0 4px 16px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: separate; border-spacing: 3px; font-size: 13px; font-variant-numeric: tabular-nums; }
+th { font-weight: 500; color: var(--muted); text-align: left; padding: 4px 8px; white-space: nowrap; }
+td { padding: 6px 10px; text-align: right; border-radius: 4px; font-family: var(--f-mono); white-space: nowrap; }
+td.rowh { text-align: left; font-family: var(--f-body); color: var(--fg); background: transparent; }
+#tip { position: fixed; pointer-events: none; background: var(--fg); color: var(--bg); font: 12px/1.45 var(--f-mono); padding: 6px 9px; border-radius: 5px; max-width: 260px; z-index: 20; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="text">
+    <span class="eyebrow">GMUM · I-GROM · zabawka make_moons</span>
+    <h1>Co właściwie gwarantuje przedziałowe oduczanie</h1>
+    <p class="lead">Model zapomina czubki księżyców jedną edycją w postaci zamkniętej. Pytamy, czy zostaną zapomniane także wtedy, gdy ktoś zaburzy edytowaną macierz o co najwyżej ε na każdej wadze, na przykład przez kwantyzację. Wszystkie liczby pochodzą z edycji głowicy klasyfikatora, gdzie certyfikat jest dokładny.</p>
+  </header>
+
+  <section>
+    <div class="text">
+      <h2>Każdy zapomniany punkt to przedział</h2>
+      <p>Dla punktu z czubka liczymy margines <span class="mono">f = z<sub>inna</sub> − z<sub>złota</sub></span>. Gdy jest dodatni, model już nie zwraca prawdziwej klasy. Atakujący z zaburzeniem <span class="mono">|Δ| ≤ ε</span> może przesunąć ten margines dokładnie o <span class="mono">±ε·w</span>, gdzie <span class="mono">w</span> zależy tylko od klucza punktu. Punkt jest <b>certyfikowany</b>, gdy cały przedział leży nad zerem. Przesuń suwak, żeby zobaczyć, jak przedziały rosną.</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Edycja" id="modelSeg"></div>
+      <div class="slider">
+        <label for="eps">ε = <span id="epsLabel" class="mono"></span></label>
+        <input id="eps" type="range" min="0" max="4" step="0.05" value="1">
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="sCert"></b><span>certyfikowane</span></div>
+        <div class="stat"><b id="sVuln"></b><span>do odzyskania</span></div>
+        <div class="stat"><b id="sUtil"></b><span>użyteczność</span></div>
+      </div>
+    </div>
+    <div class="legend" id="statusLegend"></div>
+    <div class="two">
+      <figure>
+        <svg id="map" viewBox="0 0 520 330" role="img" aria-label="Mapa punktów forget"></svg>
+        <figcaption>Czubki księżyców (forget) na tle reszty danych (szare). Kolor pokazuje stan każdego punktu przy wybranym ε.</figcaption>
+      </figure>
+      <figure>
+        <svg id="strip" viewBox="0 0 520 330" role="img" aria-label="Przedziały marginesu"></svg>
+        <figcaption>Wszystkie 586 punktów posortowane po marginesie. Pionowa kreska to przedział, w którym atakujący może ustawić margines. Pozioma linia to zero.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="text">
+      <h2>Dlaczego I-GROM prawie nie różni się od GROM-u z większym β</h2>
+      <p>I-GROM dosuwa cel każdego punktu o <span class="mono">κ<sub>j</sub></span>, czyli o tyle, ile atakujący może mu odebrać. Gdyby κ bardzo różniło się między punktami, I-GROM wzmacniałby właśnie te najbardziej narażone. Tymczasem κ jest prawie stałe, więc dosunięcie działa jak równe podbicie siły β dla wszystkich.</p>
+    </div>
+    <div class="two">
+      <figure>
+        <svg id="hist" viewBox="0 0 520 300" role="img" aria-label="Histogram kappa"></svg>
+        <figcaption>Rozkład κ<sub>j</sub> względem średniej. Prawie wszystko mieści się w ±30% średniej.</figcaption>
+      </figure>
+      <figure>
+        <svg id="scatter" viewBox="0 0 520 300" role="img" aria-label="Promienie punkt po punkcie"></svg>
+        <figcaption>Certyfikowany promień każdego punktu: I-GROM (oś pozioma) i GROM z β dobranym do tej samej użyteczności (oś pionowa). Punkty leżą na przekątnej.</figcaption>
+      </figure>
+    </div>
+    <figure>
+      <svg id="trade" viewBox="0 0 1040 340" role="img" aria-label="Kompromis certyfikat-użyteczność"></svg>
+      <div class="legend" id="tradeLegend"></div>
+      <figcaption>Odsetek certyfikowanych punktów przy ε* w funkcji użyteczności. Każda krzywa to przegląd jednego parametru. Wszystkie trzy leżą na jednym froncie.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="text">
+      <h2>Najgorszy przypadek jest dużo groźniejszy niż realne zaburzenia</h2>
+      <p>Certyfikat broni przed najgorszym możliwym Δ. Wspólne Δ dla wszystkich punktów, znalezione gradientowo, jest prawie tak samo skuteczne. Zwykłe zaokrąglenie wag do siatki o kroku 2ε, czyli to, co robi kwantyzacja, odzyskuje tylko kilka procent punktów.</p>
+    </div>
+    <figure>
+      <svg id="attack" viewBox="0 0 1040 340" role="img" aria-label="Ataki"></svg>
+      <div class="legend" id="attackLegend"></div>
+      <figcaption>Odsetek odzyskanych punktów forget w funkcji promienia ataku. Linia ciągła: najgorszy przypadek osobno dla każdego punktu (równy 1 − certyfikowane). Kreskowana: jedno wspólne Δ (PGD). Kropkowana: zaokrąglenie do siatki.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="text">
+      <h2>Rozszerzenia: niejednorodne E i cel z marginesem</h2>
+      <p>Różnica w odsetku certyfikowanych punktów względem GROM-u przy tej samej użyteczności, średnio dla użyteczności 0.93, 0.95 i 0.97, w punktach procentowych. MT kieruje cel wzdłuż marginesu logitów i wydłuża go dla punktów bez certyfikatu. MT0 robi to samo bez składnika przedziału. Wyraźny zysk pojawia się tylko w down2 z E zależnym od wag, i daje go margines, a nie przedział.</p>
+    </div>
+    <div class="tablewrap"><table id="ext"></table></div>
+  </section>
+
+  <section class="callout">
+    <p><b>Podsumowanie.</b> Certyfikat jest poprawny i tani: żaden z ataków nie odzyskał certyfikowanego punktu. Sama metoda I-GROM na tej zabawce daje to samo, co GROM z odpowiednio większym β. Jej realną wartością jest więc certyfikat i sposób dobrania siły edycji pod zadany promień ε, a nie lepszy kompromis.</p>
+  </section>
+</div>
+<div id="tip" hidden></div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById("data").textContent);
+  const NS = "http://www.w3.org/2000/svg";
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const lin = (d0, d1, r0, r1) => (v) => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+  const pct = (v) => (100 * v).toFixed(1) + "%";
+  const EPS = D.eps_star;
+  const N = D.points.x.length;
+  const MODELS = [["grom", "--grom"], ["igrom", "--igrom"], ["grom_big", "--big"]];
+  const MLABEL = { grom: "GROM, β = 48", igrom: "I-GROM, ε_d = ε*", grom_big: "GROM, β = " + D.models.grom_big.beta.toFixed(1) };
+  let model = "igrom", mult = 1;
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function clear(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+  function txt(parent, x, y, s, anchor) { const t = el("text", { x, y, "text-anchor": anchor || "start" }, parent); t.textContent = s; return t; }
+  function axes(svg, m, W, H, xs, ys, xt, yt, xfmt, yfmt, xlab, ylab) {
+    for (const v of yt) { const y = ys(v); el("line", { x1: m.l, x2: W - m.r, y1: y, y2: y, class: "gridl" }, svg); txt(svg, m.l - 6, y + 3.5, yfmt(v), "end"); }
+    for (const v of xt) { txt(svg, xs(v), H - m.b + 15, xfmt(v), "middle"); }
+    el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, class: "axis" }, svg);
+    if (xlab) txt(svg, (m.l + W - m.r) / 2, H - 4, xlab, "middle");
+    if (ylab) { const t = txt(svg, 0, 0, ylab, "middle"); t.setAttribute("transform", `translate(11 ${(m.t + H - m.b) / 2}) rotate(-90)`); }
+  }
+
+  // tooltip: nearest point within a radius, per svg
+  const tip = document.getElementById("tip");
+  function hover(svg, getPts) {
+    function move(ev) {
+      const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      let best = null, bd = 18 * 18;
+      for (const q of getPts()) { const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2; if (d < bd) { bd = d; best = q; } }
+      if (!best) { tip.hidden = true; return; }
+      tip.innerHTML = best.html; tip.hidden = false;
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = Math.min(ev.clientX + 14, innerWidth - w - 8) + "px";
+      tip.style.top = Math.max(8, ev.clientY - h - 10) + "px";
+    }
+    svg.addEventListener("pointermove", move);
+    svg.addEventListener("pointerleave", () => { tip.hidden = true; });
+  }
+
+  function status(m, i, e) {
+    const f = D.models[m].f[i], w = D.models[m].w[i];
+    if (f <= 0) return 0;                 // not forgotten even without attack
+    return f - e * w > 0 ? 2 : 1;         // 2 certified, 1 recoverable
+  }
+
+  // ---------------------------------------------------------------- controls
+  const seg = document.getElementById("modelSeg");
+  for (const [k, c] of MODELS) {
+    const b = document.createElement("button");
+    b.type = "button"; b.id = "m-" + k; b.style.setProperty("--sw", `var(${c})`);
+    b.innerHTML = `<span class="sw"></span>${MLABEL[k]}`;
+    b.addEventListener("click", () => { model = k; render(); });
+    seg.appendChild(b);
+  }
+  const slider = document.getElementById("eps");
+  slider.addEventListener("input", () => { mult = +slider.value; render(); });
+
+  // ---------------------------------------------------------------- map + strip
+  const map = document.getElementById("map"), strip = document.getElementById("strip");
+  let mapPts = [], stripPts = [];
+  const STATUS = ["nie zapomniany nawet bez ataku", "zapomniany, ale atak może go odzyskać", "certyfikowany: zapomniany dla każdego |Δ| ≤ ε"];
+
+  function legendStatus(color) {
+    document.getElementById("statusLegend").innerHTML =
+      `<span><i style="width:10px;height:10px;border-radius:50%;background:${color}"></i>${STATUS[2]}</span>` +
+      `<span><i style="width:8px;height:8px;border-radius:50%;border:1.6px solid ${color}"></i>${STATUS[1]}</span>` +
+      `<span><i style="width:10px;height:2px;background:${css("--fg")};transform:rotate(45deg)"></i>${STATUS[0]}</span>`;
+  }
+
+  function drawMap(color, e) {
+    clear(map); mapPts = [];
+    const xs = lin(-1.35, 2.35, 8, 512), ys = lin(-0.85, 1.35, 322, 8);
+    const g = el("g", {}, map);
+    for (let i = 0; i < D.retain.x.length; i++)
+      el("circle", { cx: xs(D.retain.x[i]), cy: ys(D.retain.y[i]), r: 1.7, fill: css("--dot") }, g);
+    const M = D.models[model];
+    for (let i = 0; i < N; i++) {
+      const s = status(model, i, e), cx = xs(D.points.x[i]), cy = ys(D.points.y[i]);
+      if (s === 2) el("circle", { cx, cy, r: 3.4, fill: color, stroke: css("--bg"), "stroke-width": 0.8 }, map);
+      else if (s === 1) el("circle", { cx, cy, r: 3.0, fill: css("--bg"), stroke: color, "stroke-width": 1.5 }, map);
+      else { const d = 3; el("path", { d: `M${cx - d} ${cy - d}L${cx + d} ${cy + d}M${cx - d} ${cy + d}L${cx + d} ${cy - d}`, stroke: css("--fg"), "stroke-width": 1.4, fill: "none" }, map); }
+      const r = M.f[i] > 0 ? M.f[i] / M.w[i] / EPS : 0;
+      mapPts.push({ x: cx, y: cy, html: `klasa ${D.points.gold[i]} · ${STATUS[s]}<br>margines f = ${M.f[i].toFixed(2)}<br>promień = ${r.toFixed(2)} ε*` });
+    }
+  }
+
+  // fixed y-range so the three edits and every eps share one scale
+  let Y0 = Infinity, Y1 = -Infinity;
+  for (const [k] of MODELS) { const M = D.models[k]; for (let i = 0; i < N; i++) { Y0 = Math.min(Y0, M.f[i] - 4 * EPS * M.w[i]); Y1 = Math.max(Y1, M.f[i] + 4 * EPS * M.w[i]); } }
+  Y0 = Math.floor(Y0 / 10) * 10; Y1 = Math.ceil(Y1 / 10) * 10;
+
+  function drawStrip(color, e) {
+    clear(strip); stripPts = [];
+    const m = { l: 44, r: 8, t: 10, b: 30 }, W = 520, H = 330;
+    const M = D.models[model];
+    const order = [...Array(N).keys()].sort((a, b) => M.f[a] - M.f[b]);
+    const xs = lin(0, N - 1, m.l + 2, W - m.r - 2), ys = lin(Y0, Y1, H - m.b, m.t);
+    const yt = []; for (let v = Y0; v <= Y1; v += 10) yt.push(v);
+    axes(strip, m, W, H, xs, ys, [0, 146, 292, 438, 585], yt, (v) => (v + 1), (v) => v, "punkty posortowane po marginesie", "margines (logity)");
+    el("line", { x1: m.l, x2: W - m.r, y1: ys(0), y2: ys(0), stroke: css("--fg"), "stroke-width": 1.2 }, strip);
+    order.forEach((i, r) => {
+      const s = status(model, i, e), x = xs(r);
+      const lo = M.f[i] - e * M.w[i], hi = M.f[i] + e * M.w[i];
+      const c = s === 2 ? color : s === 1 ? color : css("--fg");
+      el("line", { x1: x, x2: x, y1: ys(lo), y2: ys(hi), stroke: c, "stroke-width": 0.8, "stroke-opacity": s === 2 ? 0.95 : 0.28 }, strip);
+      el("circle", { cx: x, cy: ys(M.f[i]), r: 0.9, fill: s === 0 ? css("--fg") : color }, strip);
+      stripPts.push({ x, y: ys(M.f[i]), html: `margines f = ${M.f[i].toFixed(2)}<br>przedział [${lo.toFixed(1)}, ${hi.toFixed(1)}]<br>${STATUS[s]}` });
+    });
+  }
+
+  function render() {
+    const color = css(MODELS.find((x) => x[0] === model)[1]);
+    const e = mult * EPS;
+    document.getElementById("epsLabel").textContent = `${mult.toFixed(2)} ε* = ${e.toFixed(3)}`;
+    for (const [k] of MODELS) document.getElementById("m-" + k).setAttribute("aria-pressed", String(k === model));
+    let c = 0, v = 0;
+    for (let i = 0; i < N; i++) { const s = status(model, i, e); if (s === 2) c++; else if (s === 1) v++; }
+    document.getElementById("sCert").textContent = pct(c / N);
+    document.getElementById("sVuln").textContent = pct(1 - c / N);
+    document.getElementById("sUtil").textContent = D.models[model].utility.toFixed(3);
+    legendStatus(color);
+    drawMap(color, e); drawStrip(color, e);
+  }
+  hover(map, () => mapPts); hover(strip, () => stripPts);
+
+  // ---------------------------------------------------------------- kappa histogram
+  function drawHist() {
+    const svg = document.getElementById("hist"); clear(svg);
+    const m = { l: 44, r: 10, t: 10, b: 34 }, W = 520, H = 300;
+    const k = D.kappa, mean = k.reduce((a, b) => a + b, 0) / k.length;
+    const bins = 32, lo = 0, hi = 2, cnt = new Array(bins).fill(0);
+    for (const v of k) { const b = Math.min(bins - 1, Math.max(0, Math.floor((v / mean - lo) / (hi - lo) * bins))); cnt[b]++; }
+    const ymax = Math.ceil(Math.max(...cnt) / 20) * 20;
+    const xs = lin(lo, hi, m.l, W - m.r), ys = lin(0, ymax, H - m.b, m.t);
+    const yt = []; for (let v = 0; v <= ymax; v += ymax / 4) yt.push(v);
+    axes(svg, m, W, H, xs, ys, [0, 0.5, 1, 1.5, 2], yt, (v) => v + "×", (v) => v, "κ_j / średnie κ", "liczba punktów");
+    const pts = [], bw = (W - m.l - m.r) / bins;
+    cnt.forEach((n, b) => {
+      if (!n) return;
+      const x = xs(lo + b * (hi - lo) / bins) + 1, y = ys(n);
+      el("rect", { x, y, width: bw - 2, height: H - m.b - y, rx: 2, fill: css("--igrom") }, svg);
+      pts.push({ x: x + bw / 2, y, html: `κ/średnia ∈ [${(b / bins * 2).toFixed(2)}, ${((b + 1) / bins * 2).toFixed(2)})<br>${n} punktów` });
+    });
+    el("line", { x1: xs(1), x2: xs(1), y1: m.t, y2: H - m.b, stroke: css("--fg"), "stroke-dasharray": "3 3" }, svg);
+    const sd = Math.sqrt(k.reduce((a, v) => a + (v - mean) ** 2, 0) / k.length);
+    txt(svg, xs(1) + 6, m.t + 12, `rozrzut (CV) = ${(sd / mean).toFixed(2)}`).setAttribute("fill", css("--fg"));
+    hover(svg, () => pts);
+  }
+
+  // ---------------------------------------------------------------- per-point radius scatter
+  function drawScatter() {
+    const svg = document.getElementById("scatter"); clear(svg);
+    const m = { l: 44, r: 10, t: 10, b: 34 }, W = 520, H = 300;
+    const A = D.models.igrom, B = D.models.grom_big;
+    const r = (M, i) => (M.f[i] > 0 ? M.f[i] / M.w[i] / EPS : 0);
+    let mx = 0; for (let i = 0; i < N; i++) mx = Math.max(mx, r(A, i), r(B, i));
+    mx = Math.ceil(mx);
+    const xs = lin(0, mx, m.l, W - m.r), ys = lin(0, mx, H - m.b, m.t);
+    const t = []; for (let v = 0; v <= mx; v += Math.max(1, Math.round(mx / 5))) t.push(v);
+    axes(svg, m, W, H, xs, ys, t, t, (v) => v + "ε*", (v) => v + "ε*", "promień, I-GROM", "promień, GROM z większym β");
+    el("line", { x1: xs(0), y1: ys(0), x2: xs(mx), y2: ys(mx), stroke: css("--faint"), "stroke-dasharray": "4 3" }, svg);
+    const pts = [];
+    for (let i = 0; i < N; i++) {
+      const x = xs(r(A, i)), y = ys(r(B, i));
+      el("circle", { cx: x, cy: y, r: 2.6, fill: css("--big"), "fill-opacity": 0.55 }, svg);
+      pts.push({ x, y, html: `I-GROM: ${r(A, i).toFixed(2)} ε*<br>GROM β=${B.beta.toFixed(1)}: ${r(B, i).toFixed(2)} ε*` });
+    }
+    hover(svg, () => pts);
+  }
+
+  // ---------------------------------------------------------------- trade-off
+  function drawTrade() {
+    const svg = document.getElementById("trade"); clear(svg);
+    const m = { l: 48, r: 14, t: 10, b: 36 }, W = 1040, H = 340;
+    const xs = lin(0.69, 1.0, m.l, W - m.r), ys = lin(0, 1, H - m.b, m.t);
+    axes(svg, m, W, H, xs, ys, [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0], [0, 0.25, 0.5, 0.75, 1], (v) => v.toFixed(2), (v) => Math.round(v * 100) + "%", "użyteczność: accuracy poza czubkami", "certyfikowane przy ε*");
+    const S = [["GROM (beta sweep)", "--grom", "GROM, przegląd β"], ["I-GROM eps_d=eps* (beta sweep)", "--igrom", "I-GROM ε_d = ε*, przegląd β"], ["I-GROM beta0 (eps_d sweep)", "--big", "I-GROM β = 48, przegląd ε_d"]];
+    const pts = [];
+    for (const [k, c, lab] of S) {
+      const p = D.tradeoff[k].slice().sort((a, b) => a.u - b.u);
+      el("path", { d: p.map((q, i) => (i ? "L" : "M") + xs(q.u) + " " + ys(q.c)).join(""), stroke: css(c), "stroke-width": 2, fill: "none" }, svg);
+      for (const q of p) { el("circle", { cx: xs(q.u), cy: ys(q.c), r: 4, fill: css(c), stroke: css("--bg"), "stroke-width": 1.5 }, svg); pts.push({ x: xs(q.u), y: ys(q.c), html: `${lab}<br>użyteczność ${q.u.toFixed(3)} · certyfikowane ${pct(q.c)}` }); }
+    }
+    document.getElementById("tradeLegend").innerHTML = S.map(([, c, l]) => `<span><i style="width:14px;height:3px;background:var(${c})"></i>${l}</span>`).join("");
+    hover(svg, () => pts);
+  }
+
+  // ---------------------------------------------------------------- attacks
+  function drawAttack() {
+    const svg = document.getElementById("attack"); clear(svg);
+    const m = { l: 48, r: 14, t: 10, b: 36 }, W = 1040, H = 340;
+    const xs = (v) => lin(-2, 2, m.l + 10, W - m.r - 10)(Math.log2(v)), ys = lin(0, 1, H - m.b, m.t);
+    axes(svg, m, W, H, xs, ys, [0.25, 0.5, 1, 2, 4], [0, 0.25, 0.5, 0.75, 1], (v) => v + "ε*", (v) => Math.round(v * 100) + "%", "promień ataku", "odzyskane punkty forget");
+    const pts = [];
+    const K = [["grom", "--grom", "GROM"], ["igrom", "--igrom", "I-GROM"]];
+    const A = [["worst", "", "najgorszy przypadek", (a) => 1 - a.cert], ["shared", "6 4", "wspólne Δ (PGD)", (a) => a.shared], ["quant", "1.5 4", "zaokrąglenie", (a) => a.quant]];
+    for (const [k, c, lab] of K) for (const [, dash, alab, fn] of A) {
+      const rows = D.attacks[k];
+      el("path", { d: rows.map((a, i) => (i ? "L" : "M") + xs(a.mult) + " " + ys(fn(a))).join(""), stroke: css(c), "stroke-width": 2, "stroke-dasharray": dash, "stroke-linecap": "round", fill: "none" }, svg);
+      for (const a of rows) { el("circle", { cx: xs(a.mult), cy: ys(fn(a)), r: 3.5, fill: css(c) }, svg); pts.push({ x: xs(a.mult), y: ys(fn(a)), html: `${lab}, ${alab}<br>ε = ${a.mult}ε* · odzyskane ${pct(fn(a))}` }); }
+    }
+    document.getElementById("attackLegend").innerHTML =
+      K.map(([, c, l]) => `<span><i style="width:10px;height:10px;border-radius:50%;background:var(${c})"></i>${l}</span>`).join("") +
+      `<span><i style="width:18px;border-top:2px solid var(--muted)"></i>najgorszy przypadek</span>` +
+      `<span><i style="width:18px;border-top:2px dashed var(--muted)"></i>wspólne Δ (PGD)</span>` +
+      `<span><i style="width:18px;border-top:2px dotted var(--muted)"></i>zaokrąglenie do siatki</span>`;
+    hover(svg, () => pts);
+  }
+
+  // ---------------------------------------------------------------- extension table
+  function drawExt() {
+    const t = document.getElementById("ext");
+    const cols = [["I-GROM", "I-GROM"], ["MT0 (margin, no interval)", "MT0: sam margines"], ["MT (margin + interval)", "MT: margines + przedział"]];
+    const shape = { uniform: "jednorodne", relative: "względne |W|", absmax: "absmax grupy" };
+    let h = "<tr><th>miejsce · kształt E</th>" + cols.map((c) => `<th>${c[1]}</th>`).join("") + "</tr>";
+    for (const key of Object.keys(D.extension)) {
+      const [site, sh] = key.split("/");
+      h += `<tr><td class="rowh">${site} · ${shape[sh]}</td>`;
+      for (const [c] of cols) {
+        const at = D.extension[key][c], v = Object.values(at).filter((x) => x === x);
+        const mean = v.reduce((a, b) => a + b, 0) / v.length * 100;
+        const a = Math.min(1, Math.abs(mean) / 6) * 0.55;
+        const base = mean >= 0 ? "--pos" : "--neg";
+        const detail = Object.entries(at).map(([u, x]) => `U=${u}: ${(x * 100).toFixed(1)}`).join(" · ");
+        h += `<td title="${detail}" style="background:color-mix(in srgb, var(${base}) ${Math.round(a * 100)}%, transparent)">${mean >= 0 ? "+" : "−"}${Math.abs(mean).toFixed(1)}</td>`;
+      }
+      h += "</tr>";
+    }
+    t.innerHTML = h;
+  }
+
+  function all() { render(); drawHist(); drawScatter(); drawTrade(); drawAttack(); drawExt(); }
+  all();
+  if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", all);
+  new MutationObserver(all).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+</script>

@@ -10,6 +10,8 @@ Two targets cover the five benchmarks, matching the two ways forgetting is probe
 """
 import torch
 
+from .solver import solve_dtype
+
 
 def specificity_alpha(forget_counts: torch.Tensor,
                       retain_counts: torch.Tensor) -> torch.Tensor:
@@ -43,7 +45,7 @@ def corruption_direction(d_out: int, seed: int, device: str) -> torch.Tensor:
     """The single fixed random unit vector u of the `rmu` target."""
     g = torch.Generator().manual_seed(seed)
     u = torch.randn(d_out, generator=g, dtype=torch.float64)
-    return (u / u.norm()).to(device)
+    return (u / u.norm()).to(device, solve_dtype(device))
 
 
 def corruption_B(u: torch.Tensor, Kf: torch.Tensor, coeff: float) -> torch.Tensor:

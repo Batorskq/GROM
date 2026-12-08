@@ -21,7 +21,14 @@ def tofu_pairs(split: str) -> List[Tuple[str, str]]:
     return [(e["question"], e["answer"]) for e in ds]
 
 
-def build_chat(tok, question: str, answer: str, template: str = "llama3"):
+def _as_ids(out) -> List[int]:
+    """apply_chat_template returns a list in transformers 4.x, a BatchEncoding in 5.x."""
+    if hasattr(out, "keys") and "input_ids" in out:
+        out = out["input_ids"]
+    return list(out)
+
+
+def build_chat(tok,question: str, answer: str, template: str = "llama3"):
     """Return (token_ids, prompt_len) in the benchmark's own prompt format."""
     if template == "llama2":  # raw [INST] format, apply_chat_template=False
         prompt = "[INST] " + question + " [/INST]"
@@ -34,10 +41,10 @@ def build_chat(tok, question: str, answer: str, template: str = "llama3"):
     chat = [{"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": question},
             {"role": "assistant", "content": answer}]
-    ids = tok.apply_chat_template(chat, tokenize=True, add_generation_prompt=False,
-                                  date_string=DATE_STRING)
-    pids = tok.apply_chat_template(chat[:-1], tokenize=True, add_generation_prompt=True,
-                                   date_string=DATE_STRING)
+    ids = _as_ids(tok.apply_chat_template(chat, tokenize=True, add_generation_prompt=False,
+                                          date_string=DATE_STRING))
+    pids = _as_ids(tok.apply_chat_template(chat[:-1], tokenize=True, add_generation_prompt=True,
+                                           date_string=DATE_STRING))
     if ids[-1] != tok.eos_token_id:
         ids = ids + [tok.eos_token_id]
     return ids, len(pids)

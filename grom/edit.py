@@ -21,7 +21,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from .data import (corpus_windows, flat_counts, tofu_pairs, token_counts,
                    tokenize_pairs)
 from .keys import forward_collect
-from .solver import solve_update
+from .solver import solve_dtype, solve_update
 from .targets import (corruption_B, corruption_direction, specificity_alpha,
                       suppression_D, unit_unembeddings)
 
@@ -106,7 +106,7 @@ def build_data(cfg: EditConfig, tok, vocab_size: int):
     print(f"  forget sequences={len(fi)} retain sequences={len(ri)}", flush=True)
     alpha = None
     if cfg.target == "suppress":
-        alpha = specificity_alpha(flat_counts(fg, vocab_size), retain_counts).to(cfg.device)
+        alpha = specificity_alpha(flat_counts(fg, vocab_size), retain_counts).float().to(cfg.device)
     return fi, fl, fg, ri, rl, alpha
 
 
@@ -135,7 +135,7 @@ def apply_grom(cfg: EditConfig, model, tok) -> None:
             P = solve_update(Kf, Kr, cfg.w_r, cfg.rho, cfg.device, D=D)
         else:
             u = corruption_direction(down_proj.weight.shape[0], cfg.seed, cfg.device)
-            B = corruption_B(u, Kf.double().to(cfg.device), cfg.strength)
+            B = corruption_B(u, Kf.to(cfg.device, solve_dtype(cfg.device)), cfg.strength)
             P = solve_update(Kf, Kr, cfg.w_r, cfg.rho, cfg.device, B=B)
 
         down_proj.weight.data.add_(P.to(down_proj.weight.dtype))
